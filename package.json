@@ -1,6 +1,6 @@
 {
   "name": "keyboxx",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Give AI agents your API keys without them ever seeing the value",
   "type": "module",
   "scripts": {

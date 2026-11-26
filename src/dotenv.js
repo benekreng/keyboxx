@@ -4,13 +4,15 @@
 //   # service: OpenAI
 //   # purpose: personal projects
 //   OPENAI_API_KEY=sk-...
+// A login or custom entry adds "# type: login" (above the service line, so
+// keyboxx 0.1 still sees its service) and keeps its fields as one JSON value.
 // The file stays a normal dotenv file that uv, docker compose, etc. can read.
 
 import fs from 'node:fs';
 import { canonicalPath, digest, replaceText } from './storage.js';
 
 const ENTRY_RE = /^\s*(export\s+)?([A-Za-z_][A-Za-z0-9_.]*)\s*=\s?(.*)$/s;
-const META_RE = /^\s*#\s*(service|purpose):\s?(.*)$/is;
+const META_RE = /^\s*#\s*(service|purpose|type):\s?(.*)$/is;
 
 function unescapeDouble(s) {
   return s.replace(/\\(.)/g, (_, c) => ({ n: '\n', r: '\r', t: '\t' })[c] ?? c);
@@ -59,7 +61,7 @@ export function parse(text, { strict = false } = {}) {
       value = rest.replace(/\s+#.*$/s, '').trim();
     }
 
-    // Collect "# service:" / "# purpose:" comments right above the entry.
+    // Collect "# service:" / "# purpose:" / "# type:" comments right above the entry.
     const meta = {};
     let start = valueStart;
     while (start > 0 && META_RE.test(lines[start - 1])) {
@@ -104,7 +106,7 @@ export class EnvFile {
     return this.entries.find((e) => e.name === name);
   }
 
-  // Set a value. `meta` (service/purpose) replaces existing metadata when given.
+  // Set a value. `meta` (type/service/purpose) replaces existing metadata when given.
   set(name, value, meta) {
     const all = this.entries.filter((e) => e.name === name);
     const metaLines = meta

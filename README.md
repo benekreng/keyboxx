@@ -21,12 +21,21 @@ Node 18+. No dependencies.
 
 ```bash
 keyboxx add
+# Type: key, login or custom (named fields) [key]:
 # Service (e.g. OpenAI): OpenAI
 # Purpose (optional): side projects
 # Key (paste it): sk-p***a3f2 (164 chars)
 ```
 
-Or pipe it: `pbpaste | keyboxx add --service OpenAI`
+Press Enter at the type for a key. Or pipe it: `pbpaste | keyboxx add --service OpenAI`
+
+A **login** keeps a username and password as one entry. A **custom** entry has
+fields you name, like `host`, `user` and `password`. Without a terminal, pipe
+one `name=value` line per field, so no secret lands on the command line:
+
+```bash
+printf 'username=%s\npassword=%s\n' "$U" "$P" | keyboxx add --type login --service "Nord VPN"
+```
 
 ## Use keys
 
@@ -36,10 +45,12 @@ Or pipe it: `pbpaste | keyboxx add --service OpenAI`
 | `keyboxx pull openai --as VAR` | Write a key into `./.env` as `VAR` |
 | `keyboxx pull A=openai B=stripe` | Several at once |
 | `keyboxx run VAR=openai -- cmd` | Run `cmd` with the key set, no file |
+| `keyboxx pull nord:password --as VAR` | One field of a login or custom entry |
 | `keyboxx get openai --raw` | Print it. Refuses without `--raw` |
-| `keyboxx rm openai` | Remove a key |
+| `keyboxx rm openai` | Remove a key, or a whole login |
 
 Several keys for one service? Use the name from `keyboxx list` instead of the service.
+A login or custom entry without `:field` is refused, and the error names its fields.
 
 ## Teach your agent
 
@@ -57,6 +68,14 @@ docker compose --env-file "$(keyboxx path)" up
 ```
 
 Already have one? `keyboxx use ~/path/to/.env`
+
+A login or custom entry is one line too, its fields stored as JSON:
+
+```bash
+# type: login
+# service: Nord VPN
+NORD_VPN_LOGIN='{"username":"...","password":"..."}'
+```
 
 ## Optional SSH sync
 

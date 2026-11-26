@@ -262,6 +262,28 @@ test('preserves BOM, Unicode and CRLF bytes through push and fetch', (t) => {
   assert.equal(fs.readFileSync(f.localFile, 'utf8'), updated);
 });
 
+test('logins and custom entries sync byte for byte, and status shows names, never values', (t) => {
+  const f = fixture(t);
+  f.ok(['add', '--service', 'Example', '--purpose', 'test'], { input: 'test-secret-value-1111' });
+  f.ok(['add', '--type', 'login', '--service', 'Example VPN'], { input: "username=test-user-1111\npassword=test-secret-it's-2222\n" });
+  const text = fs.readFileSync(f.localFile, 'utf8');
+  f.ok(['remote', 'add', 'server', 'host']);
+  f.ok(['sync', 'push', 'server']);
+  assert.equal(fs.readFileSync(f.remoteFile, 'utf8'), text);
+  // Edit the login on the "remote" machine, then bring it back.
+  const remoteEnv = { extraEnv: { KEYBOXX_HOME: f.remote } };
+  f.ok(['add', '--type', 'custom', '--service', 'Example DB'], { input: 'host=test-db-host\npassword=test-secret-3333\n', ...remoteEnv });
+  f.ok(['add', '--type', 'login', '--service', 'Example VPN', '--yes'], { input: 'username=test-user-1111\npassword=test-secret-4444\n', ...remoteEnv });
+  const status = f.ok(['sync', 'status', 'server']).stdout;
+  assert.match(status, /remote changes/);
+  assert.match(status, /Different keys: EXAMPLE_DB_CREDENTIALS, EXAMPLE_VPN_LOGIN/);
+  assert.ok(!status.includes('test-secret') && !status.includes('test-user'));
+  f.ok(['sync', 'fetch', 'server']);
+  assert.equal(fs.readFileSync(f.localFile, 'utf8'), fs.readFileSync(f.remoteFile, 'utf8'));
+  assert.equal(f.ok(['get', 'example vpn:password', '--raw']).stdout, 'test-secret-4444');
+  assert.equal(f.ok(['get', 'example db:host', '--raw']).stdout, 'test-db-host');
+});
+
 test('fetch can bootstrap a missing local file without copying the remote config', (t) => {
   const f = fixture(t);
   const source = path.join(f.root, 'remote-custom.env');
